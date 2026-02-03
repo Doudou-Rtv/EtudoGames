@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EtudoGame | تحدي البكالوريا</title>
+    
+    <style>
+        /* --- كود التنسيق CSS --- */
+        :root { 
+            --gold: #f1c40f; 
+            --purple: #8e44ad; 
+            --dark: #1a1a2e; 
+        }
+
+        body { 
+            margin: 0; 
+            background: var(--dark); 
+            color: white; 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            overflow: hidden; 
+        }
+
+        .container { 
+            width: 95%; 
+            max-width: 500px; 
+            background: rgba(0, 0, 0, 0.8); 
+            border: 4px solid var(--gold); 
+            border-radius: 40px; 
+            padding: 25px; 
+            text-align: center; 
+            box-shadow: 0 0 30px rgba(0,0,0,0.6); 
+        }
+
+        h2 { color: var(--gold); font-size: 2rem; margin-bottom: 15px; }
+
+        input, select { 
+            width: 90%; 
+            padding: 15px; 
+            margin: 10px 0; 
+            border-radius: 15px; 
+            border: none; 
+            font-size: 1.1rem; 
+            font-weight: bold; 
+            text-align: center; 
+            background: white;
+            color: #333;
+        }
+
+        .main-btn { 
+            background: linear-gradient(145deg, var(--purple), #2c3e50); 
+            color: white; 
+            border: 3px solid var(--gold); 
+            padding: 20px; 
+            width: 80%; 
+            border-radius: 50px; 
+            font-size: 1.5rem; 
+            font-weight: bold; 
+            cursor: pointer; 
+            margin-top: 20px; 
+            transition: 0.3s;
+        }
+
+        .main-btn:hover { transform: scale(1.05); }
+
+        #screen { 
+            min-height: 120px; 
+            background: rgba(255, 255, 255, 0.05); 
+            border-radius: 25px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 1.4rem; 
+            padding: 20px; 
+            margin: 20px 0; 
+            border: 2px solid #3498db; 
+            transition: 0.3s; 
+        }
+
+        .timer-box { font-size: 2rem; font-weight: bold; color: var(--gold); }
+
+        .progress-bar { 
+            width: 100%; 
+            height: 15px; 
+            background: #333; 
+            border-radius: 10px; 
+            overflow: hidden; 
+            margin-bottom: 10px;
+        }
+
+        #fill { width: 100%; height: 100%; background: #2ecc71; transition: 0.1s linear; }
+
+        .action-btns { display: flex; gap: 15px; }
+
+        .btn-game { 
+            flex: 1; 
+            padding: 20px; 
+            border-radius: 20px; 
+            border: none; 
+            color: white; 
+            font-size: 1.5rem; 
+            font-weight: bold; 
+            cursor: pointer; 
+        }
+
+        .btn-correct { background: #27ae60; }
+        .btn-wrong { background: #c0392b; }
+
+        #explanation-box { 
+            display: none; 
+            background: #34495e; 
+            border: 2px solid var(--gold); 
+            border-radius: 15px; 
+            padding: 15px; 
+            margin-top: 15px; 
+            color: #ffd700; 
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-area" class="container">
+        <h2>EtudoGame 🎓</h2>
+        <input type="text" id="username" placeholder="اسم البطل">
+        <select id="subject-choice">
+            <option value="">-- اختر المادة --</option>
+            <option value="arabic">اللغة العربية</option>
+            <option value="history">التاريخ</option>
+            <option value="geography">الجغرافيا</option>
+            <option value="islamic">العلوم الإسلامية</option>
+            <option value="philosophy">الفلسفة</option>
+            <option value="french">اللغة الفرنسية</option>
+            <option value="english">اللغة الإنجليزية</option>
+            <option value="poets">شخصيات وشعراء</option>
+        </select>
+        <button class="main-btn" onclick="startGame()">ابدأ التحدي</button>
+    </div>
+
+    <div id="game-area" class="container" style="display: none;">
+        <div class="timer-box" id="timer-text">20</div>
+        <div class="progress-bar"><div id="fill"></div></div>
+        <div id="screen">جاري التحميل...</div>
+        <div class="action-btns">
+            <button class="btn-game btn-correct" onclick="handleAnswer('صح')">صح</button>
+            <button class="btn-game btn-wrong" onclick="handleAnswer('خطأ')">خطأ</button>
+        </div>
+        <div id="explanation-box"></div>
+        <div style="margin-top: 15px;">النقاط: <span id="current-score">0</span> / 100</div>
+    </div>
+
+    <script>
+        /* --- بنك الأسئلة مدمج هنا --- */
+        var questionsBank = {
+            "arabic": [
+                { "q": "الاسم المرفوع بعد 'لولا' يعرب مبتدأ؟", "a": "صح", "info": "صحيح! والخبر محذوف وجوباً تقديره 'موجود'." },
+                { "q": "تعتبر 'كان' وأخواتها حروفاً مشبهة بالفعل؟", "a": "خطأ", "info": "خطأ! 'كان' وأخواتها أفعال ناقصة، أما 'إنّ' وأخواتها فهي الحروف المشبهة." },
+                { "q": "جمع التكسير هو ما دل على أكثر من اثنين بتغير صورة مفرده؟", "a": "صح", "info": "صحيح! مثل: كتاب -> كتب." },
+                { "q": "الفعل المعتل هو ما كان أحد حروفه الأصلية حرف علة؟", "a": "صح", "info": "صحيح! حروف العلة هي (الواو، الألف، الياء)." },
+                { "q": "التاء المفتوحة تكتب دائماً في نهاية الأسماء المفردة المؤنثة؟", "a": "خطأ", "info": "خطأ! تكتب تاءً مربوطة (مدرسة)، أما المفتوحة فللأفعال." },
+                { "q": "المسند في الجملة الاسمية هو 'المبتدأ' دائماً؟", "a": "خطأ", "info": "خطأ! المبتدأ هو 'المسند إليه' والخبر هو 'المسند'." },
+                { "q": "في قولنا 'يا تلميذُ اجتهد'، نوع المنادى نكرة مقصودة؟", "a": "صح", "info": "صحيح! لأنه مبني على الضم في محل نصب." },
+                { "q": "التمييز دائماً يكون جملة وليس اسماً مفرداً؟", "a": "خطأ", "info": "خطأ! التمييز يكون اسماً نكرة منصوباً." },
+                { "q": "الجملة بعد 'إذ' تكون دائماً في محل جر مضاف إليه؟", "a": "صح", "info": "صحيح! الظروف الملازمة للإضافة تتبعها جمل مضاف إليه." },
+                { "q": "اسم الفاعل من الفعل الثلاثي 'قال' هو 'قائل'؟", "a": "صح", "info": "صحيح! يُصاغ على وزن فاعل." },
+                { "q": "إعراب كلمة 'إذاً' هو حرف جواب وجزاء ونصب؟", "a": "صح", "info": "صحيح! إذا تصدرت الجملة واتصلت بفعلها." },
+                { "q": "الاستعارة المكنية هي ما صُرّح فيها بلفظ المشبه به؟", "a": "خطأ", "info": "خطأ! التصريح بالمشبه به هو 'استعارة تصريحية'." },
+                { "q": "في البلاغة، 'الإيجاز' هو زيادة اللفظ على المعنى؟", "a": "خطأ", "info": "خطأ! هذا تعريف 'الإطناب'." },
+                { "q": "بدل الاشتمال يكون في الأشياء المادية الملموسة فقط؟", "a": "خطأ", "info": "خطأ! يكون غالباً في الأمور المعنوية (أعجبني الطالبُ ذكاؤه)." },
+                { "q": "كلمة 'مساجد' تمنع من الصرف لأنها على صيغة منتهى الجموع؟", "a": "صح", "info": "صحيح! جمع تكسير وسطه ألف بعدها حرفان." }
+            ],
+            "history": [
+                { "q": "تعتبر الثورة الجزائرية من أعظم الثورات في القرن العشرين؟", "a": "صح", "info": "صحيح! لُقبت بثورة المليون ونصف مليون شهيد." },
+                { "q": "تأسست منظمة الأمم المتحدة بعد الحرب العالمية الأولى؟", "a": "خطأ", "info": "خطأ! تأسست بعد الحرب العالمية الثانية عام 1945." },
+                { "q": "هيروشيما وناغازاكي هما المدينتان اللتان ألقيت عليهما القنبلة الذرية؟", "a": "صح", "info": "صحيح! كان ذلك في أوت 1945." },
+                { "q": "جبهة التحرير الوطني (FLN) هي الجناح السياسي للثورة الجزائرية؟", "a": "صح", "info": "صحيح! تأسست في 23 أكتوبر 1954." },
+                { "q": "انقسم العالم أثناء الحرب الباردة إلى معسكر شرقي ومعسكر غربي؟", "a": "صح", "info": "صحيح! الاتحاد السوفيتي مقابل الولايات المتحدة." },
+                { "q": "انعقد مؤتمر الصومام في 20 أوت 1955؟", "a": "خطأ", "info": "خطأ! انعقد في 20 أوت 1956." },
+                { "q": "مشروع جاك سوستيل 1955 كان يهدف لاعتراف فرنسا باستقلال الجزائر؟", "a": "خطأ", "info": "خطأ! كان مشروعاً إغرائياً لدمج الجزائر بفرنسا." },
+                { "q": "حلف الناتو (الأطلسي) هو حلف عسكري يتبع المعسكر الغربي؟", "a": "صح", "info": "صحيح! تأسس عام 1949." },
+                { "q": "اتفاقيات إيفيان الثانية هي التي أدت إلى وقف إطلاق النار؟", "a": "صح", "info": "صحيح! جرت في مارس 1962." },
+                { "q": "تعتبر مظاهرات 11 ديسمبر 1960 استفتاءً شعبياً؟", "a": "صح", "info": "صحيح! أفشلت خطط ديغول وأكدت الالتفاف حول الثورة." },
+                { "q": "مبدأ ترومان 1947 كان يهدف لمواجهة الزحف الشيوعي؟", "a": "صح", "info": "صحيح! استهدف خاصة اليونان وتركيا." },
+                { "q": "تعتبر 'سلم الشجعان' مناورة سياسية من ديغول لعزل الثورة؟", "a": "صح", "info": "صحيح! أطلقها عام 1958." },
+                { "q": "تأسست حركة عدم الانحياز في مؤتمر باندونغ 1955؟", "a": "خطأ", "info": "خطأ! تأسست رسمياً في مؤتمر بلغراد 1961." },
+                { "q": "كانت استراتيجية 'المحتشدات' تهدف إلى توفير الرعاية الصحية؟", "a": "خطأ", "info": "خطأ! كانت تهدف لفصل الشعب عن جيش التحرير." },
+                { "q": "أزمة الصواريخ في كوبا 1962 كادت تؤدي إلى حرب نووية؟", "a": "صح", "info": "صحيح! كانت من أخطر أزمات الحرب الباردة." }
+            ],
+            "islamic": [
+                { "q": "مقاصد الشريعة الضرورية هي خمسة؟", "a": "صح", "info": "صحيح! الدين، النفس، العقل، النسل، والمال." },
+                { "q": "العقل هو مناط التكليف في الإسلام؟", "a": "صح", "info": "صحيح! فبدون العقل يسقط التكليف." },
+                { "q": "تحريم الخمر يدخل ضمن مقصد 'حفظ النفس'؟", "a": "خطأ", "info": "خطأ! يدخل ضمن مقصد 'حفظ العقل'." },
+                { "q": "الوقف يعتبر من الصدقات الجارية؟", "a": "صح", "info": "صحيح! لأنه حبس الأصل وتسبيل المنفعة." },
+                { "q": "الربا ينقسم إلى: ربا الفضل وربا النسيئة؟", "a": "صح", "info": "صحيح!" },
+                { "q": "المساواة في الحدود تجيز الشفاعة فيها لإسقاطها؟", "a": "خطأ", "info": "خطأ! لا تجوز الشفاعة في الحدود إذا بلغت القاضي." },
+                { "q": "بيع العينة هو نوع من أنواع البيوع المحرمة؟", "a": "صح", "info": "صحيح! لأنه ذريعة للربا." },
+                { "q": "من طرق استنباط الأحكام 'المصالح المرسلة'؟", "a": "صح", "info": "صحيح! وهي مصلحة لم يرد فيها نص بالاعتبار أو الإلغاء." },
+                { "q": "حق الطفل في النسب يثبت بالتبني في الإسلام؟", "a": "خطأ", "info": "خطأ! التبني محرم، البديل هو الكفالة." },
+                { "q": "القياس هو إلحاق فرع بأصل لعلة مشتركة؟", "a": "صح", "info": "صحيح! أركانه: أصل، فرع، حكم، علة." }
+            ],
+            "geography": [
+                { "q": "يعتبر 'مؤشر التنمية البشرية' معياراً لقياس تقدم الدول؟", "a": "صح", "info": "صحيح! يعتمد على الصحة، التعليم، والدخل." },
+                { "q": "منظمة 'الأوبك' تهتم بتنظيم سوق الذهب؟", "a": "خطأ", "info": "خطأ! هي خاصة بتصدير البترول." },
+                { "q": "تقع أغلب الدول المتقدمة في النصف الشمالي؟", "a": "صح", "info": "صحيح! وتسمى عالم الشمال." },
+                { "q": "يعتبر القمح سلاحاً استراتيجياً (السلاح الأخضر)؟", "a": "صح", "info": "صحيح!" },
+                { "q": "يعتمد اقتصاد دول الجنوب أساساً على تصدير المواد المصنعة؟", "a": "خطأ", "info": "خطأ! يعتمد على تصدير المواد الخام." },
+                { "q": "البورصة هي سوق تداول الأوراق المالية؟", "a": "صح", "info": "صحيح!" }
+            ],
+            "philosophy": [
+                { "q": "الفلسفة تعني 'محبة الحكمة'؟", "a": "صح", "info": "صحيح!" },
+                { "q": "أرسطو هو مؤسس علم المنطق الصوري؟", "a": "صح", "info": "صحيح!" },
+                { "q": "المذهب العقلي يرى أن الحواس هي المصدر الوحيد للمعلومات؟", "a": "خطأ", "info": "خطأ! هذا المذهب التجريبي." },
+                { "q": "يرى جون لوك أن العقل صفحة بيضاء؟", "a": "صح", "info": "صحيح! التجربة هي من تكتب عليه." },
+                { "q": "فرويد أثبت وجود 'اللاشعور' في النفس؟", "a": "صح", "info": "صحيح!" }
+            ],
+            "french": [
+                { "q": "Le mot 'Histoire' est féminin ?", "a": "صح", "info": "Oui! La grande histoire." },
+                { "q": "Le verbe 'Finir' est du 1er groupe ?", "a": "خطأ", "info": "Non! 2ème groupe." },
+                { "q": "Le pluriel de 'Un journal' est 'Des journaux' ?", "a": "صح", "info": "Oui!" }
+            ],
+            "english": [
+                { "q": "The plural of 'Book' is 'Books'?", "a": "صح", "info": "Yes!" },
+                { "q": "The past of 'Go' is 'Went'?", "a": "صح", "info": "Yes!" },
+                { "q": "We use 'She' for a boy?", "a": "خطأ", "info": "No! We use 'He'." }
+            ],
+            "poets": [
+                { "q": "مفدي زكريا هو كاتب النشيد الوطني الجزائري؟", "a": "صح", "info": "صحيح! شاعر الثورة." },
+                { "q": "مصطفى بن بولعيد هو 'أسد الأوراس'؟", "a": "صح", "info": "صحيح!" },
+                { "q": "أحمد شوقي يلقب بـ 'شاعر النيل'؟", "a": "خطأ", "info": "خطأ! لقبه أمير الشعراء، أما شاعر النيل فهو حافظ إبراهيم." }
+            ]
+        };
+
+        /* --- منطق اللعبة JavaScript --- */
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let timer;
+        let timeLeft = 20;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function startGame() {
+            const subject = document.getElementById('subject-choice').value;
+            const name = document.getElementById('username').value;
+
+            if (!subject || !name) {
+                alert("أدخل اسمك واختر المادة!");
+                return;
+            }
+
+            if (questionsBank[subject]) {
+                currentQuestions = [...questionsBank[subject]];
+                shuffleArray(currentQuestions);
+                
+                currentIndex = 0;
+                score = 0;
+                document.getElementById('current-score').innerText = "0";
+                document.getElementById('start-area').style.display = 'none';
+                document.getElementById('game-area').style.display = 'block';
+                showQuestion();
+            } else {
+                alert("خطأ في المادة المختارة!");
+            }
+        }
+
+        function showQuestion() {
+            const screen = document.getElementById('screen');
+            const expBox = document.getElementById('explanation-box');
+            expBox.style.display = "none";
+            screen.style.background = "rgba(255, 255, 255, 0.05)";
+
+            if (currentIndex < currentQuestions.length) {
+                screen.innerText = currentQuestions[currentIndex].q;
+                startTimer();
+            } else {
+                endGame();
+            }
+        }
+
+        function startTimer() {
+            clearInterval(timer);
+            timeLeft = 20;
+            document.getElementById('timer-text').innerText = timeLeft;
+            document.getElementById('fill').style.width = "100%";
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer-text').innerText = timeLeft;
+                document.getElementById('fill').style.width = (timeLeft / 20 * 100) + "%";
+                if (timeLeft <= 0) { clearInterval(timer); handleAnswer('none'); }
+            }, 1000);
+        }
+
+        function handleAnswer(userAnswer) {
+            clearInterval(timer);
+            const screen = document.getElementById('screen');
+            const expBox = document.getElementById('explanation-box');
+            const currentQ = currentQuestions[currentIndex];
+
+            if (userAnswer === currentQ.a) {
+                score += (100 / currentQuestions.length);
+                screen.style.background = "rgba(39, 174, 96, 0.6)";
+                setTimeout(nextQuestion, 1000);
+            } else {
+                screen.style.background = "rgba(192, 57, 43, 0.6)";
+                expBox.innerHTML = "<b>توضيح:</b> " + (currentQ.info || "إجابة غير صحيحة.");
+                expBox.style.display = "block";
+                setTimeout(nextQuestion, 4000);
+            }
+            document.getElementById('current-score').innerText = Math.round(score);
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            showQuestion();
+        }
+
+        function endGame() {
+            document.getElementById('screen').innerHTML = "انتهى التحدي!<br>النتيجة النهائية: " + Math.round(score) + " / 100";
+            setTimeout(() => { location.reload(); }, 6000);
+        }
+    </script>
+</body>
+</html>
